@@ -1,0 +1,146 @@
+
+version: '3.8'
+
+services:
+  # API Gateway
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway1
+    ports:
+      - "8080:8080"
+    depends_on:
+      - auth-service
+      - medicine-service
+      - stock-service
+      - consumption-service
+    environment:
+      APP_JWT_SECRET: bXVpcy1ob3NwaXRhbC1waGFybWFjeS1zZWNyZXQta2V5LTI1Ni1iaXRz
+      AUTH_SERVICE_URL: http://auth-service:8085
+      MEDICINE_SERVICE_URL: http://medicine-service:8081
+      STOCK_SERVICE_URL: http://stock-service:8082
+      CONSUMPTION_SERVICE_URL: http://consumption-service:8083
+    restart: on-failure
+
+  # PostgreSQL
+  postgres:
+    image: postgres:16-alpine
+    container_name: pharmacy-postgres1
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: auth_db
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # RabbitMQ
+  # Management UI: http://localhost:15672 (pharmacy / pharmacy123)
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: pharmacy-rabbitmq1
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: pharmacy
+      RABBITMQ_DEFAULT_PASS: pharmacy123
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+  # Auth Service
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service1
+    ports:
+      - "8085:8085" 
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/auth_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      APP_JWT_SECRET: bXVpcy1ob3NwaXRhbC1waGFybWFjeS1zZWNyZXQta2V5LTI1Ni1iaXRz
+      APP_JWT_EXPIRATION: 86400000
+      APP_SEED_NURSE_PASSWORD: ${NURSE_PASSWORD:-nurse}
+      APP_SEED_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+    restart: on-failure
+
+  # Medicine Service
+  medicine-service:
+    build: ./medicine-service
+    container_name: medicine-service1
+    ports:
+      - "8081:8081"  
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/medicine_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      APP_JWT_SECRET: bXVpcy1ob3NwaXRhbC1waGFybWFjeS1zZWNyZXQta2V5LTI1Ni1iaXRz
+    restart: on-failure
+
+  # Stock Service
+  stock-service:
+    build: ./stock-service
+    container_name: stock-service1
+    ports:
+      - "8082:8082"  
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/stock_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      APP_JWT_SECRET: bXVpcy1ob3NwaXRhbC1waGFybWFjeS1zZWNyZXQta2V5LTI1Ni1iaXRz
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: pharmacy
+      SPRING_RABBITMQ_PASSWORD: pharmacy123
+      MEDICINE_SERVICE_URL: http://medicine-service:8081
+      LOW_STOCK_THRESHOLD: 5
+    restart: on-failure
+
+  # Consumption Service
+  consumption-service:
+    build: ./consumption-service
+    container_name: consumption-service1
+    ports:
+      - "8083:8083"  
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/consumption_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      APP_JWT_SECRET: bXVpcy1ob3NwaXRhbC1waGFybWFjeS1zZWNyZXQta2V5LTI1Ni1iaXRz
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: pharmacy
+      SPRING_RABBITMQ_PASSWORD: pharmacy123
+    restart: on-failure
+  redis:
+    image: redis:7
+    ports:
+    - "6379:6379"
+volumes:
+  postgres_data:
+

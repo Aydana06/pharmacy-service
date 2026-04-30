@@ -1,0 +1,160 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          "[/**]":
+            allowedOrigins:
+              - "http://127.0.0.1:5500"
+              - "http://localhost:5173"
+            allowedMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"]
+            allowedHeaders: "*"
+            allowCredentials: true
+            maxAge: 3600
+
+      routes:
+        - id: auth-service-auth
+          uri: http://auth-service:8085
+          predicates:
+            - Path=/auth/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: auth-cb
+                fallbackUri: forward:/fallback/auth
+
+        - id: auth-service-users
+          uri: http://auth-service:8085
+          predicates:
+            - Path=/users/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: auth-cb
+                fallbackUri: forward:/fallback/auth
+
+        - id: medicine-service
+          uri: ${MEDICINE_SERVICE_URL:http://medicine-service:8081}
+          predicates:
+            - Path=/medicines/**,/medicines
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: medicine-cb
+                fallbackUri: forward:/fallback/medicine
+
+        - id: stock-service
+          uri: ${STOCK_SERVICE_URL:http://stock-service:8082}
+          predicates:
+            - Path=/stocks/**,/stocks
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: stock-cb
+                fallbackUri: forward:/fallback/stock
+
+        - id: consumption-service
+          uri: ${CONSUMPTION_SERVICE_URL:http://consumption-service:8083}
+          predicates:
+            - Path=/reports/**,/reports
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: consumption-cb
+                fallbackUri: forward:/fallback/consumption
+
+        - id: auth-docs
+          uri: ${AUTH_SERVICE_URL:http://auth-service:8085}
+          predicates:
+            - Path=/api-docs/auth
+          filters:
+            - SetPath=/api-docs
+
+        - id: medicine-docs
+          uri: ${MEDICINE_SERVICE_URL:http://medicine-service:8081}
+          predicates:
+            - Path=/api-docs/medicine
+          filters:
+            - SetPath=/api-docs
+
+        - id: stock-docs
+          uri: ${STOCK_SERVICE_URL:http://stock-service:8082}
+          predicates:
+            - Path=/api-docs/stock
+          filters:
+            - SetPath=/api-docs
+
+        - id: consumption-docs
+          uri: ${CONSUMPTION_SERVICE_URL:http://consumption-service:8083}
+          predicates:
+            - Path=/api-docs/consumption
+          filters:
+            - SetPath=/api-docs
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET:bXVpcy1ob3NwaXRhbC1waGFybWFjeS1zZWNyZXQta2V5LTI1Ni1iaXRz}
+  public-paths:
+    - /auth/login
+    - /auth/validate
+    - /medicines
+    - /medicines/**
+    - /stocks
+    - /stocks/low-stock
+    - /actuator/**
+    - /swagger-ui/**
+    - /swagger-ui.html
+    - /v3/api-docs/**
+    - /api-docs/**
+    - /webjars/**
+    - /fallback/**
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      auth-cb:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+      medicine-cb:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+      stock-cb:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+      consumption-cb:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: "Auth Service"
+        url: /api-docs/auth
+      - name: "Medicine Service"
+        url: /api-docs/medicine
+      - name: "Stock Service"
+        url: /api-docs/stock
+      - name: "Consumption Service"
+        url: /api-docs/consumption
+
+logging:
+  level:
+    mn.hospital.gateway: DEBUG
+    org.springframework.cloud.gateway: INFO
