@@ -53,7 +53,7 @@ public class ReportService {
         return consumptionRepository.findDailyConsumption(from, to);
     }
 
-    // ── Excel export ──────────────────────────────────────────────────────────
+    // Excel export
     @Transactional(readOnly = true)
     public byte[] exportToExcel(LocalDateTime from, LocalDateTime to) throws IOException {
         validateDateRange(from, to);
@@ -132,7 +132,7 @@ public class ReportService {
         }
     }
 
-    // ── PDF export ────────────────────────────────────────────────────────────
+    // PDF export
     @Transactional(readOnly = true)
     public byte[] exportToPdf(LocalDateTime from, LocalDateTime to) throws Exception {
         validateDateRange(from, to);
@@ -173,7 +173,7 @@ public class ReportService {
         PdfPTable table = new PdfPTable(cols);
         table.setWidthPercentage(100);
 
-        // ── Баганын харьцааны өргөн тохируулалт
+        // Баганын харьцааны өргөн тохируулалт
         float[] colWidths = new float[cols];
         colWidths[0] = 1.5f;
         colWidths[1] = 8f;
@@ -222,7 +222,7 @@ public class ReportService {
         return out.toByteArray();
     }
 
-    // ── Helper methods
+    // Helper methods
 
     private void validateDateRange(LocalDateTime from, LocalDateTime to) {
         if (from.isAfter(to)) {
