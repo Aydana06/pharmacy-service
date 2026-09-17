@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<title>Pharmacy – Performance Report</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Courier New',monospace;padding:32px;min-height:100vh}
+h1{font-size:1.5rem;color:#58a6ff;margin-bottom:4px}
+.sub{color:var(--muted);font-size:.82rem;margin-bottom:28px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:28px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px 18px}
+.card .lbl{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.card .val{font-size:1.8rem;font-weight:700;line-height:1}
+.card .unit{font-size:.7rem;color:var(--muted);margin-top:4px}
+h2{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px}
+.tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:8px;margin-bottom:28px}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{background:#0d1117;padding:9px 14px;text-align:right;color:var(--muted);font-weight:600;white-space:nowrap;border-bottom:1px solid var(--border)}
+th:first-child{text-align:left}
+td{border-bottom:1px solid #21262d}
+tr:last-child td{border-bottom:none}
+.alert{background:#3a1a1a;border:1px solid #f85149;border-radius:8px;padding:14px 18px;margin-bottom:28px;color:#f85149;font-size:.85rem}
+</style>
+</head>
+<body>
+<h1>⚡ Pharmacy Service — Гүйцэтгэлийн Тайлан</h1>
+<p class="sub">Үүсгэсэн: 2026.05.20 10:32:27 &nbsp;|&nbsp; Нийт хугацаа: 540s &nbsp;|&nbsp; Tool: k6</p>
+
+
+
+<div class="cards">
+  <div class="card"><div class="lbl">Нийт хүсэлт</div><div class="val" style="color:#58a6ff">25,015</div><div class="unit">requests</div></div>
+  <div class="card"><div class="lbl">Throughput</div><div class="val" style="color:#3fb950">46.3</div><div class="unit">req/s</div></div>
+  <div class="card"><div class="lbl">Avg latency</div><div class="val" style="color:#d29922">287</div><div class="unit">ms</div></div>
+  <div class="card"><div class="lbl">p50 latency</div><div class="val" style="color:#3fb950">6.9</div><div class="unit">ms (медиан)</div></div>
+  <div class="card"><div class="lbl">p95 latency</div><div class="val" style="color:#3fb950">18.8</div><div class="unit">ms (SLO &lt;500ms)</div></div>
+  <div class="card"><div class="lbl">p99 latency</div><div class="val" style="color:#f85149">5321.2</div><div class="unit">ms</div></div>
+  <div class="card"><div class="lbl">Max latency</div><div class="val" style="color:#f85149">30004</div><div class="unit">ms</div></div>
+  <div class="card"><div class="lbl">Error rate</div><div class="val" style="color:#d29922">0.9%</div><div class="unit">SLO &lt;1%</div></div>
+</div>
+
+<h2>Endpoint-ийн дэлгэрэнгүй үзүүлэлт (ms)</h2>
+<div class="tbl-wrap">
+<table>
+<thead><tr>
+  <th>Endpoint</th><th>Requests</th><th>req/s</th>
+  <th>Min</th><th>Avg</th><th>p50</th><th>p90</th>
+  <th style="color:#d29922">p95 ⚑</th><th>p99</th><th>Max</th>
+  <th>Errors</th><th>SLO</th>
+</tr></thead>
+<tbody><tr>
+    <td style="padding:10px 14px;font-weight:600;color:#58a6ff;">login</td>
+    <td style="padding:10px 14px;text-align:right;">2</td>
+    <td style="padding:10px 14px;text-align:right;">0</td>
+    <td style="padding:10px 14px;text-align:right;">265</td>
+    <td style="padding:10px 14px;text-align:right;">618.8</td>
+    <td style="padding:10px 14px;text-align:right;">972.4</td>
+    <td style="padding:10px 14px;text-align:right;">972.4</td>
+    <td style="padding:10px 14px;text-align:right;color:#f85149;font-weight:700;">972.4</td>
+    <td style="padding:10px 14px;text-align:right;color:#d29922;">972.4</td>
+    <td style="padding:10px 14px;text-align:right;">972</td>
+    <td style="padding:10px 14px;text-align:right;color:#3fb950;font-weight:700;">0%</td>
+    <td style="padding:10px 14px;text-align:center;">
+      <span style="font-size:.7rem;padding:3px 10px;border-radius:12px;font-weight:700;background:#3a1a1a;color:#f85149;">✗ FAIL</span>
+    </td>
+  </tr><tr>
+    <td style="padding:10px 14px;font-weight:600;color:#58a6ff;">medicines</td>
+    <td style="padding:10px 14px;text-align:right;">8,209</td>
+    <td style="padding:10px 14px;text-align:right;">15.2</td>
+    <td style="padding:10px 14px;text-align:right;">2</td>
+    <td style="padding:10px 14px;text-align:right;">276.9</td>
+    <td style="padding:10px 14px;text-align:right;">5.9</td>
+    <td style="padding:10px 14px;text-align:right;">11</td>
+    <td style="padding:10px 14px;text-align:right;color:#3fb950;font-weight:700;">14.8</td>
+    <td style="padding:10px 14px;text-align:right;color:#f85149;">5205.4</td>
+    <td style="padding:10px 14px;text-align:right;">29999</td>
+    <td style="padding:10px 14px;text-align:right;color:#d29922;font-weight:700;">0.8%</td>
+    <td style="padding:10px 14px;text-align:center;">
+      <span style="font-size:.7rem;padding:3px 10px;border-radius:12px;font-weight:700;background:#1a3a2a;color:#3fb950;">✓ PASS</span>
+    </td>
+  </tr><tr>
+    <td style="padding:10px 14px;font-weight:600;color:#58a6ff;">stock</td>
+    <td style="padding:10px 14px;text-align:right;">8,174</td>
+    <td style="padding:10px 14px;text-align:right;">15.1</td>
+    <td style="padding:10px 14px;text-align:right;">2</td>
+    <td style="padding:10px 14px;text-align:right;">255.4</td>
+    <td style="padding:10px 14px;text-align:right;">6</td>
+    <td style="padding:10px 14px;text-align:right;">11.8</td>
+    <td style="padding:10px 14px;text-align:right;color:#3fb950;font-weight:700;">15.7</td>
+    <td style="padding:10px 14px;text-align:right;color:#3fb950;">41.2</td>
+    <td style="padding:10px 14px;text-align:right;">30001</td>
+    <td style="padding:10px 14px;text-align:right;color:#d29922;font-weight:700;">0.8%</td>
+    <td style="padding:10px 14px;text-align:center;">
+      <span style="font-size:.7rem;padding:3px 10px;border-radius:12px;font-weight:700;background:#1a3a2a;color:#3fb950;">✓ PASS</span>
+    </td>
+  </tr></tbody>
+</table>
+</div>
+
+<h2>Нийт latency хуваарилалт</h2>
+<div class="tbl-wrap">
+<table>
+<thead><tr><th>Metric</th><th>Min</th><th>Avg</th><th>p50</th><th>p90</th><th style="color:#d29922">p95</th><th>p99</th><th>Max</th><th>Count</th></tr></thead>
+<tbody><tr>
+  <td style="padding:10px 14px;font-weight:600;color:#58a6ff;">http_req_duration</td>
+  <td style="padding:10px 14px;text-align:right">2</td>
+  <td style="padding:10px 14px;text-align:right">287</td>
+  <td style="padding:10px 14px;text-align:right">6.9</td>
+  <td style="padding:10px 14px;text-align:right">14.3</td>
+  <td style="padding:10px 14px;text-align:right;color:#3fb950;font-weight:700">18.8</td>
+  <td style="padding:10px 14px;text-align:right;color:#f85149">5321.2</td>
+  <td style="padding:10px 14px;text-align:right">30004</td>
+  <td style="padding:10px 14px;text-align:right">25,015</td>
+</tr></tbody>
+</table>
+</div>
+</body></html>

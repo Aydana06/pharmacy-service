@@ -11,6 +11,8 @@ import org.springframework.amqp.support.AmqpHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -27,6 +29,7 @@ import java.time.LocalDateTime;
 public class MaterialConsumedListener {
 
     private final ConsumptionRepository consumptionRepository;
+    private final MeterRegistry meterRegistry;
 
     @RabbitListener(queues = "stock.consumed.queue", ackMode = "MANUAL")
     @Transactional
@@ -35,10 +38,12 @@ public class MaterialConsumedListener {
             Channel channel,
             @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag) throws IOException {
 
-        log.info("[QUEUE] material.consumed: medicineId={}, qty={}, msgId={}",
-                message.getMedicineId(), message.getQuantity(), message.getMessageId());
+        Timer.Sample sample = Timer.start(meterRegistry);
 
         try {
+            log.info("[QUEUE] material.consumed: medicineId={}, qty={}, msgId={}",
+                    message.getMedicineId(), message.getQuantity(), message.getMessageId());
+
             // Idempotency шалгалт
             if (message.getMessageId() != null &&
                     consumptionRepository.findByMessageId(message.getMessageId()).isPresent()) {
@@ -72,6 +77,11 @@ public class MaterialConsumedListener {
                     message.getMessageId(), ex.getMessage(), ex);
             // NACK + requeue=false → DLQ руу явна (retry policy хийгдсэн)
             channel.basicNack(deliveryTag, false, false);
+        } finally {
+            sample.stop(meterRegistry.timer(
+                    "event.processing.time",
+                    "service", "consumption-service",
+                    "queue", "stock.consumed.queue"));
         }
     }
 }

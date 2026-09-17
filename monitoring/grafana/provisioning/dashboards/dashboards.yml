@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: "Pharmacy Dashboards"
+    orgId: 1
+    folder: "Pharmacy"
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    options:
+      path: /etc/grafana/dashboards

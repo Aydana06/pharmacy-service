@@ -1,8 +1,7 @@
-
 version: '3.8'
 
 services:
-  # API Gateway
+
   api-gateway:
     build: ./api-gateway
     container_name: api-gateway1
@@ -21,10 +20,18 @@ services:
       CONSUMPTION_SERVICE_URL: http://consumption-service:8083
     restart: on-failure
 
-  # PostgreSQL
   postgres:
     image: postgres:16-alpine
     container_name: pharmacy-postgres1
+    command: >
+      postgres
+      -c max_connections=200
+      -c shared_buffers=512MB
+      -c effective_cache_size=1GB
+      -c work_mem=8MB
+      -c maintenance_work_mem=128MB
+      -c synchronous_commit=off
+      -c random_page_cost=1.1
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: auth_db
@@ -40,8 +47,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # RabbitMQ
-  # Management UI: http://localhost:15672 (pharmacy / pharmacy123)
   rabbitmq:
     image: rabbitmq:3.12-management-alpine
     container_name: pharmacy-rabbitmq1
@@ -57,12 +62,11 @@ services:
       timeout: 10s
       retries: 5
 
-  # Auth Service
   auth-service:
     build: ./auth-service
     container_name: auth-service1
     ports:
-      - "8085:8085" 
+      - "8085:8085"
     depends_on:
       postgres:
         condition: service_healthy
@@ -74,14 +78,17 @@ services:
       APP_JWT_EXPIRATION: 86400000
       APP_SEED_NURSE_PASSWORD: ${NURSE_PASSWORD:-nurse}
       APP_SEED_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "25"
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "5"
+      SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: "30000"
+      SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT: "600000"
+      SPRING_DATASOURCE_HIKARI_MAX_LIFETIME: "1800000"
     restart: on-failure
 
-  # Medicine Service
   medicine-service:
     build: ./medicine-service
-    container_name: medicine-service1
     ports:
-      - "8081:8081"  
+      - "8081"
     depends_on:
       postgres:
         condition: service_healthy
@@ -90,14 +97,20 @@ services:
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgres
       APP_JWT_SECRET: bXVpcy1ob3NwaXRhbC1waGFybWFjeS1zZWNyZXQta2V5LTI1Ni1iaXRz
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "30"
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "10"
+      SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: "30000"
+      SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT: "600000"
+      SPRING_DATASOURCE_HIKARI_MAX_LIFETIME: "1800000"
+      SPRING_CACHE_TYPE: redis
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
     restart: on-failure
 
-  # Stock Service
   stock-service:
     build: ./stock-service
-    container_name: stock-service1
     ports:
-      - "8082:8082"  
+      - "8082"
     depends_on:
       postgres:
         condition: service_healthy
@@ -114,14 +127,17 @@ services:
       SPRING_RABBITMQ_PASSWORD: pharmacy123
       MEDICINE_SERVICE_URL: http://medicine-service:8081
       LOW_STOCK_THRESHOLD: 5
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "30"
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "10"
+      SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: "30000"
+      SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT: "600000"
+      SPRING_DATASOURCE_HIKARI_MAX_LIFETIME: "1800000"
     restart: on-failure
 
-  # Consumption Service
   consumption-service:
     build: ./consumption-service
-    container_name: consumption-service1
     ports:
-      - "8083:8083"  
+      - "8083"
     depends_on:
       postgres:
         condition: service_healthy
@@ -136,11 +152,78 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: pharmacy
       SPRING_RABBITMQ_PASSWORD: pharmacy123
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "30"
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "10"
+      SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: "30000"
+      SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT: "600000"
+      SPRING_DATASOURCE_HIKARI_MAX_LIFETIME: "1800000"
     restart: on-failure
+
   redis:
     image: redis:7
     ports:
-    - "6379:6379"
+      - "6379:6379"
+
+  prometheus:
+    image: prom/prometheus:v2.51.2
+    container_name: pharmacy-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=7d'
+      - '--web.enable-lifecycle'
+      - '--web.enable-remote-write-receiver'
+    depends_on:
+      - api-gateway
+      - auth-service
+      - medicine-service
+      - stock-service
+      - consumption-service
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: pharmacy-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin123
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  k6:
+    image: grafana/k6:0.50.0
+    container_name: pharmacy-k6
+    volumes:
+      - ./k6:/scripts
+    environment:
+      BASE_URL: http://api-gateway:8080
+      ADMIN_USER: admin1
+      ADMIN_PASSWORD: SecureAdm!n456
+      NURSE_USER: nurse1
+      NURSE_PASSWORD: StrongPass123!
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_TREND_AS_NATIVE_HISTOGRAM: "false"
+    command: run --out json=/scripts/k6-results.json /scripts/pharmacy-test.js
+    depends_on:
+      - api-gateway
+      - prometheus
+    profiles:
+      - testing
+
 volumes:
   postgres_data:
-
+  prometheus_data:
+  grafana_data:

@@ -14,7 +14,7 @@
     <groupId>mn.hospital</groupId>
     <artifactId>api-gateway</artifactId>
     <version>1.0.0</version>
-    <description>API Gateway -Routing, JWT баталгаажуулалт, rate limiting</description>
+    <description>API Gateway - Routing, JWT баталгаажуулалт, rate limiting</description>
 
     <properties>
         <java.version>21</java.version>
@@ -54,6 +54,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- Prometheus -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
 
         <!-- JWT шалгалт -->

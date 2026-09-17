@@ -10,6 +10,8 @@ import java.util.UUID;
 @Repository
 public interface MedicineRepository extends JpaRepository<Medicine, UUID> {
     List<Medicine> findByNameContainingIgnoreCase(String name);
+
     boolean existsByName(String name);
+
     boolean existsByNameAndIdNot(String name, UUID id);
 }

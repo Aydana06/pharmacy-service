@@ -49,7 +49,7 @@ public class ReportService {
     @Transactional(readOnly = true)
     public List<DailyConsumptionDto> getDailyReport(LocalDateTime from, LocalDateTime to) {
         validateDateRange(from, to);
-        log.info("Өдөр тутмын тайлан хүсэлт: {} — {}", from, to);
+        log.info("Өдөр тутмын тайлан хүсэлт: {} - {}", from, to);
         return consumptionRepository.findDailyConsumption(from, to);
     }
 
@@ -117,8 +117,8 @@ public class ReportService {
 
             // Column widths
             sheet.createFreezePane(0, 1);
-            sheet.setColumnWidth(0, 2000); // №
-            sheet.setColumnWidth(1, 10000); // Эмийн нэр — өргөн
+            sheet.setColumnWidth(0, 2000);
+            sheet.setColumnWidth(1, 10000);
             for (int i = 2; i < 2 + workDays.size(); i++) {
                 sheet.setColumnWidth(i, 1800);
             }
